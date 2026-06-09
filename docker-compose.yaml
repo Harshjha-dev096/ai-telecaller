@@ -1,0 +1,44 @@
+# ─── LOCAL DEVELOPMENT ───────────────────────────────────────────────────────
+# Usage:
+#   1. Set NGROK_AUTHTOKEN and Twilio credentials in .env
+#   2. docker compose up --build
+#   3. Open http://localhost:4040 to get your ngrok HTTPS URL
+#   4. Copy it into .env as BASE_URL and PUBLIC_WS_URL
+#   5. docker compose restart app
+#   6. Configure your Twilio phone number's Voice webhook to:
+#      https://your-ngrok-url.ngrok-free.app/voice
+#   7. Hit http://localhost:8000/make-call?to=+91XXXXXXXXXX to test
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  app:
+    build: .
+    container_name: ai-telecaller
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./telecaller.db:/app/telecaller.db
+    depends_on:
+      - ngrok
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    container_name: ai-telecaller-ngrok
+    command: >
+      http app:8000
+      --log stdout
+      ${NGROK_DOMAIN:+--domain=${NGROK_DOMAIN}}
+    environment:
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
+    ports:
+      - "4040:4040"
+    restart: unless-stopped

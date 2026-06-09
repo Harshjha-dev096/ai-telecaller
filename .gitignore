@@ -1,0 +1,6 @@
+venv/
+__pycache__/
+*.pyc
+.env
+telecaller.db
+static/*.mp3

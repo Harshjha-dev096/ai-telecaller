@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Telecaller — Admin Panel</title>
+<style>
+:root{--bg:#f0f2f8;--sidebar:#1a1a2e;--sidebar-hover:#16213e;--primary:#4361ee;--primary-hover:#3a56d4;--success:#2ec4b6;--warning:#ff9f1c;--danger:#e71d36;--text:#1a1a2e;--text-light:#6b7280;--border:#e5e7eb;--card:#fff;--shadow:0 1px 3px rgba(0,0,0,.08)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+
+/* Sidebar */
+.sidebar{width:250px;background:var(--sidebar);color:#fff;display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:30;transition:transform .25s}
+.sidebar-brand{padding:20px 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sidebar-brand h1{font-size:17px;font-weight:700}
+.sidebar-brand span{font-size:11px;color:#a0a0b8;display:block;margin-top:2px}
+.sidebar-nav{flex:1;overflow-y:auto;padding:8px 0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 18px;color:#a0a0b8;cursor:pointer;transition:all .15s;font-size:13.5px;border-left:3px solid transparent;text-decoration:none}
+.nav-item:hover{background:var(--sidebar-hover);color:#fff}
+.nav-item.active{background:rgba(67,97,238,.15);color:#fff;border-left-color:var(--primary)}
+.nav-item .ico{font-size:16px;width:20px;text-align:center}
+.nav-item .badge{background:var(--danger);color:#fff;font-size:10px;padding:1px 7px;border-radius:10px;margin-left:auto}
+
+/* Main */
+.main{flex:1;margin-left:250px;padding:0;min-height:100vh}
+.topbar{background:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+.topbar h2{font-size:18px;font-weight:600}
+.topbar-right{display:flex;align-items:center;gap:14px}
+.topbar-right .ts{font-size:12px;color:var(--text-light)}
+.content{padding:24px 28px}
+
+/* Cards */
+.row{display:grid;gap:16px;margin-bottom:24px}
+.row-5{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.row-3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.row-2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.card{background:var(--card);border-radius:10px;box-shadow:var(--shadow);padding:18px 20px}
+.card-stat{display:flex;align-items:flex-start;justify-content:space-between}
+.card-stat .num{font-size:28px;font-weight:700;line-height:1.2}
+.card-stat .label{font-size:12px;color:var(--text-light);margin-top:2px}
+.card-stat .ico-big{font-size:28px;opacity:.6}
+.card-stat .trend{font-size:11px;margin-top:4px}
+.trend-up{color:var(--success)}
+.trend-down{color:var(--danger)}
+.card-header{font-size:14px;font-weight:600;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border:none;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;transition:all .17s;text-decoration:none}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-success{background:var(--success);color:#fff}
+.btn-success:hover{background:#27a89c}
+.btn-warning{background:var(--warning);color:#fff}
+.btn-warning:hover{background:#e08e18}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover{background:#c4182e}
+.btn-outline{background:#fff;color:var(--primary);border:1.5px solid var(--primary)}
+.btn-outline:hover{background:#f0f2ff}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* Upload btn as file input */
+.file-wrap{position:relative;overflow:hidden;display:inline-flex}
+.file-wrap input[type=file]{position:absolute;left:0;top:0;opacity:0;width:100%;height:100%;cursor:pointer}
+
+/* Table */
+.tbl-wrap{overflow-x:auto;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:9px 12px;font-weight:600;color:var(--text-light);border-bottom:2px solid var(--border);white-space:nowrap;font-size:11.5px;text-transform:uppercase;letter-spacing:.3px}
+td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:hover td{background:#f8f9fc}
+
+/* Badges */
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600}
+.badge-new{background:#e3f2fd;color:#1565c0}
+.badge-contacted{background:#fff3e0;color:#e65100}
+.badge-qualified{background:#e8f5e9;color:#2e7d32}
+.badge-converted{background:#f3e5f5;color:#6a1b9a}
+.badge-done{background:#e8f5e9;color:#2e7d32}
+.badge-failed{background:#fce4ec;color:#c62828}
+.badge-skipped{background:#f5f5f5;color:#666}
+
+/* Modal */
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:100}
+.modal{background:#fff;border-radius:12px;padding:24px;max-width:640px;width:92%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.15)}
+.modal h2{font-size:17px;margin-bottom:16px;padding-right:30px}
+.modal-close{position:absolute;top:14px;right:16px;background:none;border:none;font-size:22px;cursor:pointer;color:#888;line-height:1}
+.modal .pos-rel{position:relative}
+.modal .fg{margin-bottom:10px}
+.modal .fg label{font-size:11.5px;font-weight:600;color:var(--text-light);display:block;margin-bottom:2px}
+.modal .fg .val{font-size:13.5px;word-break:break-word}
+.modal .fg-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Search & Filter */
+.srch{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.srch input{padding:7px 14px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;flex:1;min-width:180px}
+.srch input:focus{outline:none;border-color:var(--primary)}
+.filter-group{display:flex;gap:5px;flex-wrap:wrap}
+.filter-group button{padding:5px 13px;border:1.5px solid var(--border);border-radius:20px;background:#fff;font-size:12px;cursor:pointer;transition:all .15s}
+.filter-group button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* Empty & Load */
+.empty{text-align:center;padding:50px 20px;color:var(--text-light);font-size:14px}
+.loading{text-align:center;padding:30px;color:var(--text-light)}
+
+/* Toast */
+.toast-cont{position:fixed;bottom:24px;right:24px;z-index:200;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 18px;border-radius:8px;color:#fff;font-size:13px;animation:slUp .25s ease;max-width:380px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.toast-s{background:var(--success)}
+.toast-e{background:var(--danger)}
+.toast-i{background:var(--primary)}
+@keyframes slUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* Login */
+.login-wrap{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--sidebar);display:flex;align-items:center;justify-content:center;z-index:999}
+.login-box{background:#fff;border-radius:14px;padding:36px 32px;width:360px;max-width:90%;text-align:center}
+.login-box h1{font-size:20px;margin-bottom:4px}
+.login-box p{font-size:13px;color:var(--text-light);margin-bottom:20px}
+.login-box input{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:7px;font-size:14px;margin-bottom:12px}
+.login-box input:focus{outline:none;border-color:var(--primary)}
+.login-box .btn{width:100%;justify-content:center;padding:11px}
+
+/* Page toggle */
+.page{display:none}
+.page.active{display:block}
+
+/* Mini chart bars */
+.chart-bar{display:flex;align-items:flex-end;gap:5px;height:60px;margin-top:12px}
+.chart-bar div{flex:1;border-radius:3px 3px 0 0;min-height:4px;transition:height .4s;position:relative}
+.chart-bar div span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--text-light);white-space:nowrap}
+
+/* Responsive */
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .content{padding:16px}
+  .row-2{grid-template-columns:1fr}
+  .modal .fg-row{grid-template-columns:1fr}
+}
+.mobile-toggle{display:none;background:none;border:none;font-size:22px;cursor:pointer;color:var(--text);padding:4px}
+@media(max-width:768px){.mobile-toggle{display:block}}
+
+/* Extra */
+.act-row{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.mt-2{margin-top:10px}
+.text-muted{color:var(--text-light);font-size:12px}
+.flex-between{display:flex;justify-content:space-between;align-items:center}
+.cell-t{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="loginWrap" class="login-wrap">
+  <div class="login-box">
+    <h1>AI Telecaller</h1>
+    <p>Enter admin password to continue</p>
+    <input type="password" id="loginPass" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn btn-primary" onclick="doLogin()">Sign In</button>
+    <div id="loginErr" style="color:var(--danger);font-size:12px;margin-top:10px;display:none">Invalid password</div>
+  </div>
+</div>
+
+<!-- Sidebar -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <h1>AI Telecaller</h1>
+    <span>Admin Panel v2</span>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-item active" data-page="dashboard" onclick="showPage('dashboard')">
+      <span class="ico">&#9679;</span> Dashboard
+    </div>
+    <div class="nav-item" data-page="leads" onclick="showPage('leads')">
+      <span class="ico">&#9776;</span> Leads
+      <span class="badge" id="leadBadge" style="display:none">0</span>
+    </div>
+    <div class="nav-item" data-page="calls" onclick="showPage('calls')">
+      <span class="ico">&#9742;</span> Call Log
+    </div>
+    <div class="nav-item" data-page="import" onclick="showPage('import')">
+      <span class="ico">&#8682;</span> Import
+    </div>
+    <div class="nav-item" data-page="settings" onclick="showPage('settings')">
+      <span class="ico">&#9881;</span> Settings
+    </div>
+  </div>
+  <div class="nav-item" style="border-top:1px solid rgba(255,255,255,.08);margin-top:auto" onclick="doLogout()">
+    <span class="ico">&#8594;</span> Sign Out
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">&#9776;</button>
+      <h2 id="pageTitle">Dashboard</h2>
+    </div>
+    <div class="topbar-right">
+      <span class="ts" id="clock"></span>
+    </div>
+  </div>
+  <div class="content">
+
+<!-- PAGE: Dashboard -->
+<div class="page active" id="page-dashboard">
+  <div class="row row-5" id="statCards">
+    <div class="card card-stat"><div><div class="num" id="dTotal">-</div><div class="label">Total Leads</div></div><span class="ico-big">&#9776;</span></div>
+    <div class="card card-stat"><div><div class="num" id="dNew">-</div><div class="label">New</div></div><span class="ico-big" style="color:#1565c0">&#9672;</span></div>
+    <div class="card card-stat"><div><div class="num" id="dContacted">-</div><div class="label">Contacted</div></div><span class="ico-big" style="color:#e65100">&#9742;</span></div>
+    <div class="card card-stat"><div><div class="num" id="dQualified">-</div><div class="label">Qualified</div></div><span class="ico-big" style="color:#2e7d32">&#10003;</span></div>
+    <div class="card card-stat"><div><div class="num" id="dActive">-</div><div class="label">Live Calls</div></div><span class="ico-big" style="color:var(--primary)">&#9679;</span></div>
+  </div>
+  <div class="row row-3">
+    <div class="card">
+      <div class="card-header">Quick Actions</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="file-wrap" style="width:100%"><button class="btn btn-primary" style="width:100%;justify-content:center">Upload Excel</button><input type="file" id="dashUpload" accept=".xlsx,.xls"></div>
+        <button class="btn btn-success" id="dashDial" style="width:100%;justify-content:center">Auto-Dial New Leads</button>
+        <button class="btn btn-outline" onclick="refreshAll()" style="width:100%;justify-content:center">Refresh Data</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">Lead Status Breakdown</div>
+      <div id="dashChart"><div class="empty">No data yet</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header">Recent Activity</div>
+      <div id="dashActivity"><div class="empty">No recent activity</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: Leads -->
+<div class="page" id="page-leads">
+  <div class="act-row">
+    <div class="file-wrap"><button class="btn btn-primary btn-sm">Upload Excel</button><input type="file" id="leadUpload" accept=".xlsx,.xls"></div>
+    <button class="btn btn-success btn-sm" id="leadDial">Auto-Dial New</button>
+    <button class="btn btn-outline btn-sm" onclick="refreshLeads()">Refresh</button>
+  </div>
+  <div class="srch">
+    <input type="text" id="leadSearch" placeholder="Search name, phone, business, location...">
+    <div class="filter-group" id="leadFilters">
+      <button data-f="all" class="active">All</button>
+      <button data-f="new">New</button>
+      <button data-f="contacted">Contacted</button>
+      <button data-f="qualified">Qualified</button>
+      <button data-f="converted">Converted</button>
+    </div>
+  </div>
+  <div class="card" style="padding:0">
+    <div class="tbl-wrap" id="leadTable"><div class="loading">Loading...</div></div>
+  </div>
+</div>
+
+<!-- PAGE: Calls -->
+<div class="page" id="page-calls">
+  <div class="act-row">
+    <button class="btn btn-outline btn-sm" onclick="refreshCalls()">Refresh</button>
+    <span class="text-muted" id="callCount"></span>
+  </div>
+  <div class="card" style="padding:0">
+    <div class="tbl-wrap" id="callTable"><div class="loading">Loading...</div></div>
+  </div>
+</div>
+
+<!-- PAGE: Import -->
+<div class="page" id="page-import">
+  <div class="row row-2">
+    <div class="card">
+      <div class="card-header">Upload Excel File</div>
+      <p class="text-muted" style="margin-bottom:14px">Upload your leads Excel file. The system will automatically detect columns and import new leads.</p>
+      <div class="file-wrap"><button class="btn btn-primary">Choose File & Import</button><input type="file" id="importFile" accept=".xlsx,.xls"></div>
+      <div id="importResult" style="margin-top:14px;display:none"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">Import Instructions</div>
+      <ul style="font-size:13px;color:var(--text-light);line-height:1.8;padding-left:18px">
+        <li>File must be .xlsx or .xls format</li>
+        <li>One header row with column names</li>
+        <li>Phone number column is required</li>
+        <li>Duplicate phone numbers are skipped</li>
+        <li>All fields are matched automatically</li>
+        <li>After import, use Auto-Dial to call new leads</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-header">Recent Imports</div>
+    <div id="importLog"><div class="empty">No imports yet</div></div>
+  </div>
+</div>
+
+<!-- PAGE: Settings -->
+<div class="page" id="page-settings">
+  <div class="row row-2">
+    <div class="card">
+      <div class="card-header">TTS Voice Settings</div>
+      <div class="fg"><label>Voice</label><div class="val" id="sVoice">en-IN-NeerjaExpressiveNeural</div></div>
+      <div class="fg"><label>Rate</label><div class="val" id="sRate">+5%</div></div>
+      <div class="fg"><label>Provider</label><div class="val" id="sProvider">edge-tts (Microsoft)</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header">System Info</div>
+      <div class="fg"><label>Status</label><div class="val" id="sStatus">Checking...</div></div>
+      <div class="fg"><label>Version</label><div class="val" id="sVersion">-</div></div>
+      <div class="fg"><label>Ngrok URL</label><div class="val" id="sNgrok">-</div></div>
+    </div>
+  </div>
+</div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<div class="toast-cont" id="toastCont"></div>
+
+<script>
+// === AUTH ===
+const ADMIN_PASS = "admin123";
+let authed = sessionStorage.getItem("tc_auth") === "1";
+
+function doLogin(){
+  const p = document.getElementById("loginPass").value;
+  if(p === ADMIN_PASS){ sessionStorage.setItem("tc_auth","1"); authed=true; document.getElementById("loginWrap").style.display="none"; refreshAll(); }
+  else { document.getElementById("loginErr").style.display="block"; }
+}
+function doLogout(){ sessionStorage.removeItem("tc_auth"); location.reload(); }
+if(authed) document.getElementById("loginWrap").style.display="none";
+
+// === STATE ===
+const API = "/api";
+let allLeads = [], callLog = [], filterStatus = "all", searchQ = "";
+
+// === HELPERS ===
+function esc(s){ const d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+function badge(s){ const st=(s||"new").toLowerCase(); return `<span class="badge badge-${st}">${esc(s||"new")}</span>`; }
+
+function toast(msg,t="i"){
+  const c=document.getElementById("toastCont"), el=document.createElement("div");
+  el.className=`toast toast-${t}`; el.textContent=msg; c.appendChild(el);
+  setTimeout(()=>el.remove(),3500);
+}
+
+// === NAV ===
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById("page-"+id).classList.add("active");
+  document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+  const ni = document.querySelector(`.nav-item[data-page="${id}"]`);
+  if(ni) ni.classList.add("active");
+  const titles={dashboard:"Dashboard",leads:"Lead Management",calls:"Call Log",import:"Import Leads",settings:"Settings"};
+  document.getElementById("pageTitle").textContent = titles[id]||id;
+  if(id==="leads") refreshLeads();
+  if(id==="calls") refreshCalls();
+  if(id==="dashboard") renderDashboard();
+  if(id==="settings") refreshSettings();
+  if(window.innerWidth<=768) document.getElementById("sidebar").classList.remove("open");
+}
+
+// === DASHBOARD ===
+function renderDashboard(){
+  const stats={total:allLeads.length,new:0,contacted:0,qualified:0};
+  allLeads.forEach(l=>{
+    const s=(l.lead_status||"").toLowerCase();
+    if(s==="new") stats.new++; else if(s==="contacted") stats.contacted++; else if(s==="qualified"||s==="converted") stats.qualified++;
+  });
+  document.getElementById("dTotal").textContent=stats.total;
+  document.getElementById("dNew").textContent=stats.new;
+  document.getElementById("dContacted").textContent=stats.contacted;
+  document.getElementById("dQualified").textContent=stats.qualified;
+  fetch(API+"/../health").then(r=>r.json()).then(h=>{document.getElementById("dActive").textContent=h.active_media_streams||0}).catch(()=>{});
+
+  // Chart
+  const labels=["New","Contacted","Qualified","Other"];
+  const vals=[stats.new,stats.contacted,stats.qualified,stats.total-(stats.new+stats.contacted+stats.qualified)];
+  const max=Math.max(...vals,1);
+  const colors=["#4361ee","#ff9f1c","#2ec4b6","#e5e7eb"];
+  if(stats.total){
+    let ch=`<div style="display:flex;gap:12px;align-items:flex-end;height:100px;padding-top:16px">`;
+    vals.forEach((v,i)=>{
+      const pct=Math.round(v/max*100);
+      ch+=`<div style="flex:1;text-align:center"><div style="height:80px;display:flex;align-items:flex-end;justify-content:center"><div style="width:100%;max-width:50px;height:${Math.max(pct,4)}%;background:${colors[i]};border-radius:4px 4px 0 0;transition:height .4s"></div></div><span style="font-size:10px;color:var(--text-light);margin-top:4px;display:block">${labels[i]}<br><strong>${v}</strong></span></div>`;
+    });
+    ch+=`</div>`;
+    document.getElementById("dashChart").innerHTML=ch;
+  }
+
+  // Activity
+  const recent=allLeads.slice(-5).reverse();
+  if(recent.length){
+    let act="<div style='font-size:12px'>";
+    recent.forEach(l=>{
+      const name=esc(l.customer_name||l.phone_number||"Unknown");
+      const status=badge(l.lead_status);
+      act+=`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)"><span>${name}</span>${status}</div>`;
+    });
+    act+="</div>";
+    document.getElementById("dashActivity").innerHTML=act;
+  }
+}
+
+// === LEADS ===
+function refreshLeads(){
+  fetch(API+"/leads").then(r=>r.json()).then(data=>{
+    allLeads=data;
+    renderLeads();
+    if(document.getElementById("page-dashboard").classList.contains("active")) renderDashboard();
+  }).catch(()=>toast("Failed to load leads","e"));
+}
+
+function renderLeads(){
+  let filtered=allLeads;
+  if(filterStatus!=="all") filtered=filtered.filter(l=>(l.lead_status||"").toLowerCase()===filterStatus);
+  if(searchQ){const q=searchQ.toLowerCase();filtered=filtered.filter(l=>(l.customer_name||"").toLowerCase().includes(q)||(l.phone_number||"").includes(q)||(l.business_type||"").toLowerCase().includes(q)||(l.location||"").toLowerCase().includes(q));}
+
+  document.getElementById("leadBadge").textContent=filtered.length;
+  document.getElementById("leadBadge").style.display=filtered.length?"":"none";
+
+  if(!filtered.length){document.getElementById("leadTable").innerHTML='<div class="empty">No leads found</div>';return;}
+  let h=`<table><thead><tr><th>Name</th><th>Phone</th><th>Business</th><th>Location</th><th>Revenue</th><th>Status</th><th></th></tr></thead><tbody>`;
+  filtered.forEach(l=>{
+    h+=`<tr>
+      <td><strong>${esc(l.customer_name||"-")}</strong></td>
+      <td>${esc(l.phone_number||"-")}</td>
+      <td><div class="cell-t" title="${esc(l.business_type||"")}">${esc(l.business_type||"-")}</div></td>
+      <td>${esc(l.location||"-")}</td>
+      <td>${esc(l.revenue||"-")}</td>
+      <td>${badge(l.lead_status)}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="viewLead(${l.id})">View</button>${l.phone_number?` <button class="btn btn-success btn-sm" onclick="callLead('${l.phone_number}')">Call</button>`:""}</td>
+    </tr>`;
+  });
+  h+="</tbody></table>";
+  document.getElementById("leadTable").innerHTML=h;
+}
+
+async function viewLead(id){
+  const l=allLeads.find(x=>x.id===id); if(!l)return;
+  const fields=[
+    ["Name",l.customer_name],["Phone",l.phone_number],["Email",l.email],
+    ["Business",l.business_type],["Location",l.location],["Age",l.age],
+    ["Revenue",l.revenue],["Target Revenue",l.target_revenue],
+    ["Obstacles",l.obstacles],["Social Media",l.social_media],
+    ["Website",l.website],["Investment",l.investment_willingness],
+    ["Event",l.event_name],["Event Date",l.event_date],
+    ["Source",l.lead_source],["Status",badge(l.lead_status)],
+    ["Call Status",badge(l.last_call_status==="done"?"done":"failed")],["Attempts",l.call_attempts],
+    ["Budget",l.budget],["Requirement",l.requirement]
+  ];
+  let html=`<div class="modal-overlay" onclick="this.remove()"><div class="modal pos-rel" onclick="event.stopPropagation()"><button class="modal-close" onclick="this.closest('.modal-overlay').remove()">&times;</button><h2>${esc(l.customer_name||"Lead Detail")}</h2><div class="fg-row">`;
+  for(const[lb,v]of fields){if(v)html+=`<div class="fg"><label>${lb}</label><div class="val">${typeof v==='string'?esc(v):v}</div></div>`;}
+  html+=`</div>`;
+  if(l.chat_history){try{
+    const ch=JSON.parse(l.chat_history);
+    if(ch.length){html+=`<div class="fg" style="margin-top:10px"><label>Recent Conversation</label><div class="val" style="font-size:12px;color:#555;max-height:150px;overflow-y:auto">`;
+      ch.slice(-6).forEach(m=>{html+=`<div style="margin:3px 0"><b>${m.role}:</b> ${esc(String(m.content).slice(0,150))}</div>`;});html+=`</div></div>`;}
+  }catch(e){}}
+  html+=`<div style="margin-top:14px;display:flex;gap:8px">${l.phone_number?`<button class="btn btn-success btn-sm" onclick="this.closest('.modal-overlay').remove();callLead('${l.phone_number}')">Call Now</button>`:""}<button class="btn btn-outline btn-sm" onclick="this.closest('.modal-overlay').remove()">Close</button></div></div></div>`;
+  document.body.insertAdjacentHTML("beforeend",html);
+}
+
+async function callLead(phone){
+  if(!confirm(`Call ${phone}?`))return;
+  try{
+    const r=await fetch(API+"/../make-call?to="+encodeURIComponent(phone));
+    const d=await r.json();
+    if(d.call_sid){toast(`Call initiated to ${phone}`,"s");setTimeout(refreshLeads,3000);}
+    else toast(`Failed: ${d.detail||"error"}`,"e");
+  }catch(e){toast("Call failed","e");}
+}
+
+// === CALLS ===
+function refreshCalls(){
+  // Build from lead data: calls are leads that have been called
+  const called=allLeads.filter(l=>l.last_call_status==="done"||l.call_attempts>0);
+  document.getElementById("callCount").textContent=`${called.length} calls`;
+  if(!called.length){document.getElementById("callTable").innerHTML='<div class="empty">No calls yet</div>';return;}
+  let h=`<table><thead><tr><th>Name</th><th>Phone</th><th>Attempts</th><th>Last Status</th><th>Lead Status</th><th>Source</th></tr></thead><tbody>`;
+  called.forEach(l=>{
+    h+=`<tr><td>${esc(l.customer_name||"-")}</td><td>${esc(l.phone_number||"-")}</td><td>${l.call_attempts||0}</td><td>${badge(l.last_call_status==="done"?"done":"failed")}</td><td>${badge(l.lead_status)}</td><td>${esc(l.lead_source||"-")}</td></tr>`;
+  });
+  h+="</tbody></table>";
+  document.getElementById("callTable").innerHTML=h;
+}
+
+// === SETTINGS ===
+async function refreshSettings(){
+  try{
+    const h=await fetch(API+"/../health").then(r=>r.json());
+    document.getElementById("sStatus").innerHTML=`<span class="badge badge-done">Online</span>`;
+    document.getElementById("sVersion").textContent=h.version||"-";
+  }catch(e){document.getElementById("sStatus").innerHTML=`<span class="badge badge-failed">Offline</span>`;}
+  try{
+    const t=await fetch("http://localhost:4040/api/tunnels").then(r=>r.json());
+    if(t.tunnels&&t.tunnels[0]) document.getElementById("sNgrok").textContent=t.tunnels[0].public_url;
+  }catch(e){document.getElementById("sNgrok").textContent="Not running";}
+}
+
+// === IMPORT ===
+function handleUpload(input){
+  const file=input.files[0]; if(!file)return;
+  const btn=input.closest(".file-wrap")?.querySelector("button")||input.previousElementSibling;
+  if(btn){const t=btn.textContent;btn.textContent="Uploading...";btn.disabled=true;}
+  const fd=new FormData(); fd.append("file",file);
+  fetch(API+"/upload-excel",{method:"POST",body:fd}).then(r=>r.json()).then(d=>{
+    if(d.success){
+      toast(`Imported ${d.imported} leads (${d.skipped} skipped)`,"s");
+      const el=document.getElementById("importResult");
+      if(el){el.style.display="block";el.innerHTML=`<div style="background:#e8f5e9;color:#2e7d32;padding:12px;border-radius:8px;font-size:13px"><strong>Success!</strong> ${d.imported} imported, ${d.skipped} skipped${d.errors?`, ${d.errors} errors`:""}</div>`;}
+      refreshLeads();
+    } else toast(`Import error: ${d.error}`,"e");
+  }).catch(()=>toast("Upload failed","e")).finally(()=>{if(btn){btn.textContent="Choose File & Import";btn.disabled=false;}input.value="";});
+}
+
+// === AUTO DIAL ===
+async function autoDial(btn){
+  if(btn){btn.disabled=true;const t=btn.textContent;btn.textContent="Dialing...";}
+  try{
+    const r=await fetch(API+"/process-leads?limit=10",{method:"POST"});
+    const d=await r.json();
+    if(d.processed>0){toast(`Called ${d.processed} leads`,"s");d.results.forEach(r=>{if(!r.success)toast(`Failed: ${r.phone}`,"e");});}
+    else toast("No new leads to call","i");
+    refreshLeads();
+  }catch(e){toast("Auto-dial failed","e");}
+  if(btn){btn.textContent="Auto-Dial New Leads";btn.disabled=false;}
+}
+
+// === CLOCK ===
+function tick(){const d=new Date();document.getElementById("clock").textContent=d.toLocaleString("en-IN",{hour12:true,day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});}
+setInterval(tick,1000);tick();
+
+// === REFRESH ===
+function refreshAll(){refreshLeads();if(document.getElementById("page-calls").classList.contains("active"))refreshCalls();if(document.getElementById("page-settings").classList.contains("active"))refreshSettings();}
+
+// === EVENTS ===
+document.getElementById("dashUpload").addEventListener("change",function(){handleUpload(this);});
+document.getElementById("leadUpload").addEventListener("change",function(){handleUpload(this);});
+document.getElementById("importFile").addEventListener("change",function(){handleUpload(this);});
+document.getElementById("dashDial").addEventListener("click",function(){autoDial(this);});
+document.getElementById("leadDial").addEventListener("click",function(){autoDial(this);});
+document.getElementById("leadSearch").addEventListener("input",function(){searchQ=this.value;renderLeads();});
+document.querySelectorAll("#leadFilters button").forEach(b=>{
+  b.addEventListener("click",function(){
+    document.querySelectorAll("#leadFilters button").forEach(x=>x.classList.remove("active"));
+    this.classList.add("active");filterStatus=this.dataset.f;renderLeads();
+  });
+});
+
+// === INIT ===
+refreshAll();
+setInterval(refreshAll,20000);
+</script>
+</body>
+</html>
